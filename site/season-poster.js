@@ -22,8 +22,8 @@ export function paintSeasonPoster(canvas,s,from,to,{demo=false}={}){
  polygon(c,[[0,0],[1080,0],[1080,630],[0,700]],C.red);polygon(c,[[0,700],[574,660],[535,1440],[0,1460]],C.lime);polygon(c,[[0,1460],[1080,1435],[1080,1920],[0,1920]],C.red);
  const year=from.slice(0,4)===to.slice(0,4)?from.slice(0,4):from.slice(0,4)+'–'+to.slice(0,4);
  text(c,'СЕЗОН '+year,60,205,490,34,C.black);c.fillStyle=C.black;c.fillRect(740,169,280,50);text(c,'ЦИФРОДРОЧ',756,204,248,28,C.lime);
- text(c,num(p.distance,1),60,530,900,278,C.black,{echo:true});strip(c,'КИЛОМЕТРОВ',60,608,850,C.black,C.red,48);
- text(c,num(p.hours,1),60,1028,396,235,C.black,{echo:true});strip(c,'ЧАСОВ В ДВИЖЕНИИ',60,1110,455,C.black,C.lime,28);bars(c,p.monthBars,60,1200,438,220,C.black,true,true);
+ text(c,num(p.distance),60,530,900,278,C.black,{echo:true});strip(c,'КИЛОМЕТРОВ',60,608,850,C.black,C.red,48);
+ text(c,num(p.hours),60,1028,396,235,C.black,{echo:true});strip(c,'ЧАСОВ В ДВИЖЕНИИ',60,1110,455,C.black,C.lime,28);bars(c,p.monthBars,60,1200,438,220,C.black,true,true);
  text(c,p.longest,610,1038,350,240,C.lime,{echo:true});sticker(c,'БЕЗ ПРОПУСКОВ',757,735,250,C.red,C.black,24);text(c,(p.longest%10===1&&p.longest%100!==11?'НЕДЕЛЯ':p.longest%10>=2&&p.longest%10<=4&&!(p.longest%100>=12&&p.longest%100<=14)?'НЕДЕЛИ':'НЕДЕЛЬ')+' ПОДРЯД',603,1110,417,34,C.white,{italic:false});bars(c,p.weekly,603,1200,417,220,C.lime,false);
  text(c,num(p.elevation)+' м',60,1590,650,110,C.black);text(c,'НАБОР ВЫСОТЫ',60,1650,590,34,C.black,{italic:false});polygon(c,[[675,1920],[814,1667],[893,1741],[961,1686],[1080,1810],[1080,1920]],C.black);sticker(c,num(p.everests,1)+' ЭВЕРЕСТА',765,1530,250,C.white,C.black,24);
  c.font='bold 19px PosterSans, Arial, sans-serif';c.fillStyle=C.black;c.fillText(`${demo?'ДЕМО · ':''}${from} — ${to} · ${num(p.count)} тренировок`,60,1705);c.font='17px PosterSans, Arial, sans-serif';c.fillText('По загруженным данным · серия по календарным неделям Пн–Вс',60,1740);
