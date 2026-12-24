@@ -21,7 +21,7 @@ export function paintSeasonPoster(canvas,s,from,to,{demo=false}={}){
  // Keep all meaningful content inside x=60..1020, y=150..1750; backgrounds bleed to edges.
  polygon(c,[[0,0],[1080,0],[1080,630],[0,700]],C.red);polygon(c,[[0,700],[574,660],[535,1440],[0,1460]],C.lime);polygon(c,[[0,1460],[1080,1435],[1080,1920],[0,1920]],C.red);
  const year=from.slice(0,4)===to.slice(0,4)?from.slice(0,4):from.slice(0,4)+'–'+to.slice(0,4);
- text(c,'СЕЗОН '+year,60,205,490,34,C.black);c.fillStyle=C.black;c.fillRect(740,169,280,50);text(c,'ЦИФРОДРОЧ'+(demo?' · ДЕМО':''),756,204,248,28,C.lime);
+ text(c,'СЕЗОН '+year+(demo?' · ДЕМО':''),60,205,850,34,C.black);
  text(c,num(p.distance),60,530,900,278,C.black,{echo:true});strip(c,'КИЛОМЕТРОВ',60,608,850,C.black,C.red,48);
  text(c,num(p.hours),60,1028,396,235,C.black,{echo:true});strip(c,'ЧАСОВ В ДВИЖЕНИИ',60,1110,455,C.black,C.lime,28);bars(c,p.monthBars,60,1200,438,220,C.black,true,true);
  text(c,p.longest,610,1038,350,240,C.lime,{echo:true});sticker(c,'БЕЗ ПРОПУСКОВ',757,735,250,C.red,C.black,24);text(c,(p.longest%10===1&&p.longest%100!==11?'НЕДЕЛЯ':p.longest%10>=2&&p.longest%10<=4&&!(p.longest%100>=12&&p.longest%100<=14)?'НЕДЕЛИ':'НЕДЕЛЬ')+' ПОДРЯД',603,1110,417,34,C.white,{italic:false});bars(c,p.weekly,603,1200,417,220,C.lime,false);
