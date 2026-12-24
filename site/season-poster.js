@@ -18,17 +18,18 @@ function text(ctx,value,x,y,width,size,color,{echo=false,italic=true,align='left
 function strip(ctx,label,x,y,maxWidth,bg,fg,size=30){ctx.save();ctx.font=`900 ${size}px PosterSans, Arial, sans-serif`;const measured=ctx.measureText?.(label)?.width;const w=Math.min(maxWidth,(Number.isFinite(measured)?measured:maxWidth-24)+24);ctx.fillStyle=bg;ctx.fillRect(x,y-size-8,w,size+19);text(ctx,label,x+12,y,maxWidth-24,size,fg,{italic:false});ctx.restore();}
 function sticker(ctx,label,x,y,width,bg,fg,size=24){ctx.save();ctx.translate(x,y);ctx.rotate(-.08);ctx.fillStyle=bg;ctx.fillRect(0,0,width,52);text(ctx,label,13,35,width-26,size,fg);ctx.restore();}
 function bars(ctx,items,x,y,width,height,color,highlight,labels=false){const max=Math.max(1,...items.map(b=>b.value||0)),step=width/Math.max(1,items.length);for(let i=0;i<items.length;i++){const item=items[i],h=item.value===null?2:Math.max(2,height*(item.value||0)/max);ctx.fillStyle=highlight&&item.value===max?C.red:color;ctx.fillRect(x+i*step,y+height-h,Math.max(1,step-5),h);if(labels&&items.length<=18){ctx.save();ctx.translate(x+i*step+Math.max(8,step*.6),y+height-8);ctx.rotate(-Math.PI/2);ctx.font='bold 14px PosterSans, Arial, sans-serif';ctx.fillStyle=C.lime;ctx.fillText(item.label,0,0);ctx.restore();}}}
-export function paintSeasonPoster(canvas,s,from,to,{demo=false}={}){
- const p=posterData(s,from,to);canvas.width=1080;canvas.height=1920;const c=canvas.getContext('2d');c.fillStyle=C.black;c.fillRect(0,0,1080,1920);
+export function paintSeasonPoster(canvas,s,from,to,{demo=false,transparent=false}={}){
+ const p=posterData(s,from,to);canvas.width=1080;canvas.height=1920;const c=canvas.getContext('2d'),ink=transparent?C.white:C.black;if(!transparent){c.fillStyle=C.black;c.fillRect(0,0,1080,1920);
  // Keep all meaningful content inside x=60..1020, y=150..1750; backgrounds bleed to edges.
  const topEdge=x=>700-70*x/1080,bottomEdge=x=>1460-25*x/1080;
  // Extend lime one pixel under red; shared slopes prevent gaps and stepped joins.
  polygon(c,[[0,topEdge(0)-1],[574,topEdge(574)-1],[535,bottomEdge(535)+1],[0,bottomEdge(0)+1]],C.lime);polygon(c,[[0,0],[1080,0],[1080,topEdge(1080)],[0,topEdge(0)]],C.red);polygon(c,[[0,bottomEdge(0)],[1080,bottomEdge(1080)],[1080,1920],[0,1920]],C.red);
+ }
  const year=from.slice(0,4)===to.slice(0,4)?from.slice(0,4):from.slice(0,4)+'–'+to.slice(0,4);
- text(c,'СЕЗОН '+year+(demo?' · ДЕМО':''),60,205,850,34,C.black);
- text(c,num(p.distance),60,530,900,278,C.black,{echo:true});strip(c,posterUnit(p.distance,['КИЛОМЕТР','КИЛОМЕТРА','КИЛОМЕТРОВ']),60,608,850,C.black,C.red,48);
- text(c,num(p.hours),60,1028,396,235,C.black,{echo:true});strip(c,posterUnit(p.hours,['ЧАС','ЧАСА','ЧАСОВ'])+' В ДВИЖЕНИИ',60,1110,455,C.black,C.lime,28);bars(c,p.monthBars,60,1200,438,220,C.black,true,true);
+ text(c,'СЕЗОН '+year+(demo?' · ДЕМО':''),60,205,850,34,ink);
+ text(c,num(p.distance),60,530,900,278,ink,{echo:true});strip(c,posterUnit(p.distance,['КИЛОМЕТР','КИЛОМЕТРА','КИЛОМЕТРОВ']),60,608,850,C.black,C.red,48);
+ text(c,num(p.hours),60,1028,396,235,ink,{echo:true});strip(c,posterUnit(p.hours,['ЧАС','ЧАСА','ЧАСОВ'])+' В ДВИЖЕНИИ',60,1110,455,C.black,C.lime,28);bars(c,p.monthBars,60,1200,438,220,ink,true,true);
  text(c,p.longest,610,1038,350,240,C.lime,{echo:true});sticker(c,'БЕЗ ПРОПУСКОВ',757,735,250,C.red,C.black,24);text(c,posterUnit(p.longest,['НЕДЕЛЯ','НЕДЕЛИ','НЕДЕЛЬ'])+' ПОДРЯД',603,1110,417,34,C.white,{italic:false});bars(c,p.weekly,603,1200,417,220,C.lime,false);
- text(c,num(p.elevation)+' м',60,1590,650,110,C.black);text(c,'НАБОР ВЫСОТЫ',60,1650,590,34,C.black,{italic:false});polygon(c,[[675,1920],[814,1667],[893,1741],[961,1686],[1080,1810],[1080,1920]],C.black);sticker(c,num(p.everests,1)+' '+posterUnit(p.everests,['ЭВЕРЕСТ','ЭВЕРЕСТА','ЭВЕРЕСТОВ'],1),765,1530,250,C.white,C.black,24);
+ text(c,num(p.elevation)+' м',60,1590,650,110,ink);text(c,'НАБОР ВЫСОТЫ',60,1650,590,34,ink,{italic:false});if(!transparent)polygon(c,[[675,1920],[814,1667],[893,1741],[961,1686],[1080,1810],[1080,1920]],C.black);sticker(c,num(p.everests,1)+' '+posterUnit(p.everests,['ЭВЕРЕСТ','ЭВЕРЕСТА','ЭВЕРЕСТОВ'],1),765,1530,250,C.white,C.black,24);
  return p;
 }

@@ -19,12 +19,12 @@ const $=id=>document.getElementById(id),fmt=(n,d=0)=>Number.isFinite(n)?n.toLoca
 const months=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 let mediaCatalog=buildMediaCatalog([],[]),mediaItems=[],mediaLimit=24,mediaURLs=[],mediaRendered=0,mediaIndex=0;
 let chosenCardFields=[...defaultCardFields],cardMapJobs=new Map();
-function cardMap(input,onProgress){if(input.style==='poster')return loadPosterFont().then(()=>null);if(!input.showMap)return Promise.resolve(null);const jobs=cardMapJobs,key=input.transparent?'transparent':'card';if(!jobs.has(key))jobs.set(key,exportRouteMap(960,600,{onProgress,transparent:input.transparent}).catch(error=>{jobs.delete(key);throw error;}));return jobs.get(key);}
-function cardInput(){return {s:stats,from:$('from').value,to:$('to').value,demo:isDemo,style:$('share-style').value||'card',transparent:$('share-style').value==='transparent',fields:[...chosenCardFields],showMap:$('share-style').value!=='poster'&&$('card-map').checked};}
+function cardMap(input,onProgress){if(input.style.startsWith('poster'))return loadPosterFont().then(()=>null);if(!input.showMap)return Promise.resolve(null);const jobs=cardMapJobs,key=input.transparent?'transparent':'card';if(!jobs.has(key))jobs.set(key,exportRouteMap(960,600,{onProgress,transparent:input.transparent}).catch(error=>{jobs.delete(key);throw error;}));return jobs.get(key);}
+function cardInput(){return {s:stats,from:$('from').value,to:$('to').value,demo:isDemo,style:$('share-style').value||'card',transparent:['transparent','poster-transparent'].includes($('share-style').value),fields:[...chosenCardFields],showMap:!$('share-style').value.startsWith('poster')&&$('card-map').checked};}
 const sharePreview=createSharePreview({
- paint:({s,from,to,demo,style,transparent,fields,showMap},mapCanvas)=>style==='poster'?paintSeasonPoster($('share-canvas'),s,from,to,{demo}):paintShareCard($('share-canvas'),s,from,to,{demo,mapCanvas,transparent,fields,showMap}),
+ paint:({s,from,to,demo,style,transparent,fields,showMap},mapCanvas)=>style.startsWith('poster')?paintSeasonPoster($('share-canvas'),s,from,to,{demo,transparent}):paintShareCard($('share-canvas'),s,from,to,{demo,mapCanvas,transparent,fields,showMap}),
  renderMap:(onProgress,input)=>cardMap(input,onProgress),
- onState:({phase,done,total,message,input})=>{if(input){$('share-canvas').classList.toggle('transparent',input.transparent);$('card-constructor').hidden=input.style==='poster';$('poster-note').hidden=input.style!=='poster';}const button=$('download');$('share-preview').hidden=phase==='empty';button.disabled=phase==='empty'||phase==='loading';button.textContent=phase==='loading'?'Готовлю карточку…':phase==='error'?'Повторить подготовку PNG ↻':'Скачать карточку PNG ↓';$('share-status').textContent=phase==='loading'?(total?`Карта: ${done} / ${total}`:'Готовлю карту…'):phase==='ready'?'Карточка готова':phase==='error'?message:'';}
+ onState:({phase,done,total,message,input})=>{if(input){$('share-canvas').classList.toggle('transparent',input.transparent);$('card-constructor').hidden=input.style.startsWith('poster');$('poster-note').hidden=!input.style.startsWith('poster');}const button=$('download');$('share-preview').hidden=phase==='empty';button.disabled=phase==='empty'||phase==='loading';button.textContent=phase==='loading'?'Готовлю карточку…':phase==='error'?'Повторить подготовку PNG ↻':'Скачать карточку PNG ↓';$('share-status').textContent=phase==='loading'?(total?`Карта: ${done} / ${total}`:'Готовлю карту…'):phase==='ready'?'Карточка готова':phase==='error'?message:'';}
 });
 let activities=[],stats=null,isDemo=false,busy=false,storyIndex=0,storyCards=[],funCards=[],comboOverrides={},compareBaseline=null,ftpContext=null,fitnessContext=null,fitnessWeightManual=false;
 function status(message,error=false){$('import-progress').hidden=true;$('import-status').hidden=false;$('import-status').textContent=message;$('import-status').classList.toggle('error',error);}
@@ -137,9 +137,9 @@ function nextStory(){if(storyIndex===storyCards.length-1){stopStory();$('story-d
 async function downloadCard(){
  const button=$('download');if(!stats?.count||button.disabled)return;
  if(!sharePreview.ready&&!await sharePreview.prepare(cardInput()))return;
- const ticket=sharePreview.revision,c=$('share-canvas'),from=$('from').value,transparent=$('share-style').value==='transparent';button.disabled=true;
+ const ticket=sharePreview.revision,c=$('share-canvas'),from=$('from').value,transparent=['transparent','poster-transparent'].includes($('share-style').value);button.disabled=true;
  try{const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(ticket!==sharePreview.revision)return;if(!blob)throw Error('Браузер не смог сохранить PNG.');
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cifrodroch-'+from.slice(0,4)+(transparent?'-overlay':$('share-style').value==='poster'?'-poster':'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);$('share-status').textContent='PNG готов';
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cifrodroch-'+from.slice(0,4)+($('share-style').value==='poster-transparent'?'-poster-overlay':transparent?'-overlay':$('share-style').value==='poster'?'-poster':'')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);$('share-status').textContent='PNG готов';
  }catch(error){if(ticket===sharePreview.revision)$('share-status').textContent=error.message;}
  finally{if(ticket===sharePreview.revision)button.disabled=false;}
 }
