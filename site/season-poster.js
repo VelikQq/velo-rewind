@@ -1,0 +1,30 @@
+let posterFontPromise;
+export function loadPosterFont(){if(!globalThis.FontFace||!globalThis.document?.fonts)return Promise.resolve();if(!posterFontPromise){const face=new FontFace('PosterSans',`url(${new URL('./vendor/oswald-bold.ttf',import.meta.url)})`,{weight:'700'});posterFontPromise=face.load().then(font=>{document.fonts.add(font);}).catch(error=>{posterFontPromise=null;throw error;});}return posterFontPromise;}
+const C={red:'#ef563a',lime:'#c7fa44',black:'#17181b',white:'#f6f5ee'};
+const num=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
+const monday=date=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.getTime();};
+export function posterData(s,from,to){
+ const rows=(s.a||[]).filter(a=>a.date>=from&&a.date<=to),weeks=new Map(),months=new Map();
+ for(const a of rows){const key=monday(a.date);if(!Number.isFinite(key))continue;weeks.set(key,(weeks.get(key)||0)+1);const month=a.date.slice(0,7);if(!months.has(month))months.set(month,{key:month,seconds:0,known:0});if(Number.isFinite(a.moving)){months.get(month).seconds+=a.moving;months.get(month).known++;}}
+ let streak=0,longest=0,previous=null;for(const w of [...weeks.keys()].sort((a,b)=>a-b)){streak=previous!==null&&w-previous===604800000?streak+1:1;longest=Math.max(longest,streak);previous=w;}
+ const monthBars=[];let d=new Date(from.slice(0,7)+'-01T00:00:00Z');const last=to.slice(0,7);while(Number.isFinite(d.getTime())&&d.toISOString().slice(0,7)<=last&&monthBars.length<1200){const key=d.toISOString().slice(0,7),m=months.get(key);monthBars.push({key,value:m?.known?m.seconds/3600:null,label:d.toLocaleDateString('ru-RU',{month:'short',timeZone:'UTC'}).replace('.','').toUpperCase()});d.setUTCMonth(d.getUTCMonth()+1);}
+ const weekly=[];const end=monday(to),start=Math.max(monday(from),end-25*604800000);for(let t=start;t<=end;t+=604800000)weekly.push({value:weeks.get(t)||0,key:new Date(t).toISOString().slice(0,10)});
+ return {distance:s.withDistance?s.distance/1000:null,hours:s.withMoving?s.time/3600:null,elevation:s.withElevation?s.elevation:null,everests:s.withElevation?s.elevation/8848.86:null,count:s.count,longest,monthBars,weekly,from,to};
+}
+function polygon(ctx,points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
+function text(ctx,value,x,y,width,size,color,{echo=false,italic=true,align='left'}={}){const str=String(value);ctx.save();ctx.translate(x,y);ctx.font=`700 ${size}px PosterSans, "Arial Black", Arial, sans-serif`;ctx.textAlign=align;const measured=ctx.measureText?.(str)?.width||width;ctx.scale(echo?width/Math.max(1,measured):Math.min(1,width/Math.max(1,measured)),1);if(italic)ctx.transform(1,0,-.12,1,0,0);ctx.fillStyle=color;if(echo){ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.strokeText(str,18,-7);ctx.strokeText(str,34,-13);}ctx.fillText(str,0,0);ctx.restore();}
+function strip(ctx,label,x,y,maxWidth,bg,fg,size=30){ctx.save();ctx.font=`900 ${size}px PosterSans, Arial, sans-serif`;const measured=ctx.measureText?.(label)?.width;const w=Math.min(maxWidth,(Number.isFinite(measured)?measured:maxWidth-24)+24);ctx.fillStyle=bg;ctx.fillRect(x,y-size-8,w,size+19);text(ctx,label,x+12,y,maxWidth-24,size,fg,{italic:false});ctx.restore();}
+function sticker(ctx,label,x,y,width,bg,fg,size=24){ctx.save();ctx.translate(x,y);ctx.rotate(-.08);ctx.fillStyle=bg;ctx.fillRect(0,0,width,52);text(ctx,label,13,35,width-26,size,fg);ctx.restore();}
+function bars(ctx,items,x,y,width,height,color,highlight,labels=false){const max=Math.max(1,...items.map(b=>b.value||0)),step=width/Math.max(1,items.length);for(let i=0;i<items.length;i++){const item=items[i],h=item.value===null?2:Math.max(2,height*(item.value||0)/max);ctx.fillStyle=highlight&&item.value===max?C.red:color;ctx.fillRect(x+i*step,y+height-h,Math.max(1,step-5),h);if(labels&&items.length<=18){ctx.save();ctx.translate(x+i*step+Math.max(8,step*.6),y+height-8);ctx.rotate(-Math.PI/2);ctx.font='bold 14px PosterSans, Arial, sans-serif';ctx.fillStyle=C.lime;ctx.fillText(item.label,0,0);ctx.restore();}}}
+export function paintSeasonPoster(canvas,s,from,to,{demo=false}={}){
+ const p=posterData(s,from,to);canvas.width=1080;canvas.height=1350;const c=canvas.getContext('2d');c.fillStyle=C.black;c.fillRect(0,0,1080,1350);
+ polygon(c,[[0,0],[1080,0],[1080,395],[0,470]],C.red);polygon(c,[[0,470],[574,430],[510,1100],[0,1120]],C.lime);polygon(c,[[0,1120],[1080,1095],[1080,1350],[0,1350]],C.red);
+ const year=from.slice(0,4)===to.slice(0,4)?from.slice(0,4):from.slice(0,4)+'–'+to.slice(0,4);
+ text(c,'СЕЗОН '+year,36,55,480,32,C.black);c.fillStyle=C.black;c.fillRect(748,19,302,47);text(c,'ЦИФРОДРОЧ',765,52,268,27,C.lime);
+ text(c,num(p.distance,1),30,315,1010,270,C.black,{echo:true});strip(c,'КИЛОМЕТРОВ',42,387,720,C.black,C.red,46);
+ c.save();c.beginPath();c.rect(0,445,550,680);c.clip();text(c,num(p.hours,1),18,775,510,245,C.black,{echo:true});strip(c,'ЧАСОВ В ДВИЖЕНИИ',28,840,486,C.black,C.lime,29);bars(c,p.monthBars,25,910,467,202,C.black,true,true);c.restore();
+ text(c,p.longest,562,798,492,240,C.lime,{echo:true});sticker(c,'БЕЗ ПРОПУСКОВ',790,470,260,C.red,C.black,25);text(c,(p.longest%10===1&&p.longest%100!==11?'НЕДЕЛЯ':p.longest%10>=2&&p.longest%10<=4&&!(p.longest%100>=12&&p.longest%100<=14)?'НЕДЕЛИ':'НЕДЕЛЬ')+' ПОДРЯД',570,874,480,37,C.white,{italic:false});bars(c,p.weekly,574,937,465,156,C.lime,false);
+ text(c,num(p.elevation)+' м',30,1225,700,110,C.black);text(c,'НАБОР ВЫСОТЫ',34,1271,590,34,C.black,{italic:false});polygon(c,[[675,1350],[814,1207],[893,1281],[961,1226],[1080,1350]],C.black);sticker(c,num(p.everests,1)+' ЭВЕРЕСТА',775,1155,282,C.white,C.black,25);
+ c.font='bold 15px PosterSans, Arial, sans-serif';c.fillStyle=C.black;c.fillText(`${demo?'ДЕМО · ':''}${from} — ${to} · ${num(p.count)} тренировок`,32,1312);c.font='13px PosterSans, Arial, sans-serif';c.fillText('По загруженным данным · серия по календарным неделям Пн–Вс',32,1333);
+ return p;
+}
