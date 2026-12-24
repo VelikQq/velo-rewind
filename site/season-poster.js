@@ -21,7 +21,9 @@ function bars(ctx,items,x,y,width,height,color,highlight,labels=false){const max
 export function paintSeasonPoster(canvas,s,from,to,{demo=false}={}){
  const p=posterData(s,from,to);canvas.width=1080;canvas.height=1920;const c=canvas.getContext('2d');c.fillStyle=C.black;c.fillRect(0,0,1080,1920);
  // Keep all meaningful content inside x=60..1020, y=150..1750; backgrounds bleed to edges.
- polygon(c,[[0,0],[1080,0],[1080,630],[0,700]],C.red);polygon(c,[[0,700],[574,660],[535,1440],[0,1460]],C.lime);polygon(c,[[0,1460],[1080,1435],[1080,1920],[0,1920]],C.red);
+ const topEdge=x=>700-70*x/1080,bottomEdge=x=>1460-25*x/1080;
+ // Extend lime one pixel under red; shared slopes prevent gaps and stepped joins.
+ polygon(c,[[0,topEdge(0)-1],[574,topEdge(574)-1],[535,bottomEdge(535)+1],[0,bottomEdge(0)+1]],C.lime);polygon(c,[[0,0],[1080,0],[1080,topEdge(1080)],[0,topEdge(0)]],C.red);polygon(c,[[0,bottomEdge(0)],[1080,bottomEdge(1080)],[1080,1920],[0,1920]],C.red);
  const year=from.slice(0,4)===to.slice(0,4)?from.slice(0,4):from.slice(0,4)+'–'+to.slice(0,4);
  text(c,'СЕЗОН '+year+(demo?' · ДЕМО':''),60,205,850,34,C.black);
  text(c,num(p.distance),60,530,900,278,C.black,{echo:true});strip(c,posterUnit(p.distance,['КИЛОМЕТР','КИЛОМЕТРА','КИЛОМЕТРОВ']),60,608,850,C.black,C.red,48);
